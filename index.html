@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>New Year Surprise ✨</title>
+  <title>2027 Countdown ✨</title>
 
   <!-- Google Fonts with graceful system fallbacks -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -53,7 +53,7 @@
     }
 
     /* ============================================================
-       STAGE 1: DISCREET PASSCODE BACKGROUND
+       STAGE 1: DISCREET COUNTDOWN BACKGROUND
        ============================================================ */
     #discreetBg {
       position: fixed;
@@ -439,7 +439,7 @@
     }
 
     /* ============================================================
-       STAGE 1: PASSCODE LOCK
+       STAGE 1: COUNTDOWN & PASSCODE LOCK (DISCREET)
        ============================================================ */
     .discreet-card {
       width: 100%;
@@ -462,8 +462,86 @@
       margin-bottom: 8px;
     }
 
+    .countdown-title {
+      font-size: 24px;
+      font-weight: 700;
+      color: #f1f5f9;
+      letter-spacing: -0.02em;
+      margin-bottom: 22px;
+    }
+
+    .countdown-stage {
+      max-width: 360px;
+      margin: 0 auto;
+    }
+
+    .countdown-card {
+      width: 100%;
+      text-align: center;
+      padding: 30px 22px 24px;
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      border-radius: 26px;
+      box-shadow: 0 22px 50px rgba(0, 0, 0, 0.45);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+    }
+
+    .countdown-kicker {
+      margin: 0 0 8px;
+      color: #94a3b8;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.24em;
+      text-transform: uppercase;
+    }
+
+    .countdown-title {
+      margin: 0 0 22px;
+    }
+
     [hidden] {
       display: none !important;
+    }
+
+    .cd-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .cd-box {
+      background: rgba(9, 14, 28, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      border-radius: 16px;
+      padding: 14px 4px;
+    }
+
+    .cd-num {
+      font-size: 26px;
+      font-weight: 700;
+      color: #ffffff;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.1;
+    }
+
+    .cd-num.accent {
+      color: #a5b4fc;
+    }
+
+    .cd-lbl {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #94a3b8;
+      margin-top: 4px;
+    }
+
+    .cd-note {
+      font-size: 12px;
+      color: #94a3b8;
+      line-height: 1.5;
     }
 
     .passcode-card {
@@ -1564,9 +1642,33 @@
   <!-- Main Foreground App -->
   <main id="appMain">
 
-    <!-- STAGE 1: PASSCODE LOCK -->
+    <!-- STAGE 1: DISCREET COUNTDOWN & PASSCODE LOCK -->
     <section id="stage1" class="stage-panel">
-      <div id="passcodeCard" class="discreet-card passcode-card open">
+      <div id="countdownCard" class="countdown-card countdown-stage">
+        <p class="countdown-kicker">A little surprise is waiting</p>
+        <h2 class="countdown-title">Countdown to 11:59 PM</h2>
+        <div class="cd-grid" aria-live="polite">
+          <div class="cd-box">
+            <div id="cdHours" class="cd-num">00</div>
+            <div class="cd-lbl">Hours</div>
+          </div>
+          <div class="cd-box">
+            <div id="cdMinutes" class="cd-num">00</div>
+            <div class="cd-lbl">Minutes</div>
+          </div>
+          <div class="cd-box">
+            <div id="cdSeconds" class="cd-num accent">00</div>
+            <div class="cd-lbl">Seconds</div>
+          </div>
+          <div class="cd-box">
+            <div id="cdMs" class="cd-num">000</div>
+            <div class="cd-lbl">Millis</div>
+          </div>
+        </div>
+        <p class="cd-note">The next step will unlock automatically at 11:59 PM today.</p>
+      </div>
+
+      <div id="passcodeCard" class="discreet-card passcode-card open" hidden>
         <div class="blooming-heart" aria-label="A blooming heart">❤️</div>
         <h2 style="font-family:var(--font-script);font-size:32px;font-weight:600;color:#fff5c4;text-shadow:0 3px 14px rgba(0,0,0,.45);">Type the name I call you</h2>
 
@@ -1789,6 +1891,12 @@
     const passcodeForm = document.getElementById('passcodeForm');
     const passcodeInput = document.getElementById('passcodeInput');
     const passcodeError = document.getElementById('passcodeError');
+    const countdownCard = document.getElementById('countdownCard');
+    const cdHours = document.getElementById('cdHours');
+    const cdMinutes = document.getElementById('cdMinutes');
+    const cdSeconds = document.getElementById('cdSeconds');
+    const cdMs = document.getElementById('cdMs');
+
     const qaStepLabel = document.getElementById('qaStepLabel');
     const qaDots = document.getElementById('qaDots');
     const qaQuestion = document.getElementById('qaQuestion');
@@ -1820,7 +1928,7 @@
     letterHeading.textContent = CONFIG.headingText;
 
     // ============================================================
-    // STAGE 1: DISCREET DOTS
+    // STAGE 1: DISCREET DOTS & COUNTDOWN
     // ============================================================
     function initDiscreetBg() {
       for (let i = 0; i < 36; i++) {
@@ -1851,8 +1959,54 @@
       }
     }
 
+    let nameGateReached = false;
+    let nameGateTimer = null;
+    let nameGateTarget = null;
+
+    function getToday1159PM() {
+      const now = new Date();
+      return new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 0, 0);
+    }
+
+    function updateNameGate() {
+      const remaining = nameGateTarget.getTime() - Date.now();
+
+      if (remaining <= 0) {
+        nameGateReached = true;
+        if (nameGateTimer) clearInterval(nameGateTimer);
+        countdownCard.hidden = true;
+        passcodeCard.hidden = false;
+        passcodeInput.focus();
+        return;
+      }
+
+      const totalSeconds = Math.ceil(remaining / 1000);
+      const hours = Math.floor(totalSeconds / 3600);
+      const minutes = Math.floor((totalSeconds % 3600) / 60);
+      const seconds = totalSeconds % 60;
+      const millis = remaining % 1000;
+
+      cdHours.textContent = String(hours).padStart(2, '0');
+      cdMinutes.textContent = String(minutes).padStart(2, '0');
+      cdSeconds.textContent = String(seconds).padStart(2, '0');
+      cdMs.textContent = String(millis).padStart(3, '0');
+    }
+
+    function startNameGate() {
+      nameGateTarget = getToday1159PM();
+      updateNameGate();
+      if (!nameGateReached) {
+        nameGateTimer = setInterval(updateNameGate, 50);
+      }
+    }
+
     passcodeForm.addEventListener('submit', (e) => {
       e.preventDefault();
+      if (!nameGateReached || Date.now() < nameGateTarget.getTime()) {
+        passcodeError.textContent = 'The surprise unlocks at 11:59 PM tonight ❤️';
+        passcodeError.classList.add('show');
+        return;
+      }
       const val = passcodeInput.value.trim().toLowerCase();
       if (val === CONFIG.passcode.trim().toLowerCase()) {
         passcodeError.classList.remove('show');
@@ -2998,7 +3152,7 @@
     // ============================================================
     window.onload = function () {
       initDiscreetBg();
-      passcodeInput.focus();
+      startNameGate();
     };
   </script>
 </body>
